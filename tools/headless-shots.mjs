@@ -16,7 +16,7 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const APP = pathToFileURL(path.resolve(here, '..', 'Spectrescence.html')).href;
+const APP = pathToFileURL(path.resolve(here, '..', 'index.html')).href;
 const args = process.argv.slice(2);
 const PARTS = ['tint', 'picker', 'extras', 'phone', 'stable-wide', 'stable-mid', 'stable-phone'];
 const PART = (args.find(a => a.startsWith('--part=')) || '').slice(7);
