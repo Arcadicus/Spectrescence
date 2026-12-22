@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaLab // Color Theory & Zaun Blueprint Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              bg: '#0B0E14',
+              card: '#131822',
+              elevated: '#19202D',
+              inset: '#0F131B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-page: #0B0E14;
+      --bg-card: #131822;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: #F3F4F6;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.04) 0%, transparent 55%),
+        radial-gradient(circle at 80% 10%, rgba(57, 255, 136, 0.025) 0%, transparent 45%);
+    }
+
+    /* Tabular numbers for zero-jitter readouts */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Studio Range Sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    input[type="range"].studio-slider:hover {
+      filter: brightness(1.08);
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #E2EEFF;
+      border: 2px solid #1B1D23;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.6);
+      cursor: grab;
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6), 0 3px 10px rgba(0, 0, 0, 0.75);
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.08);
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #E2EEFF;
+      border: 2px solid #1B1D23;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.6);
+      cursor: grab;
+      transition: transform 0.12s ease;
+    }
+
+    /* Wheel SVG interaction */
+    #wheel-svg {
+      touch-action: none;
+      user-select: none;
+    }
+
+    .wheel-interactive-cursor {
+      cursor: grab;
+    }
+    .wheel-interactive-cursor:active {
+      cursor: grabbing;
+    }
+
+    /* Smooth card micro-interactions */
+    .swatch-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+                  background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  box-shadow 0.18s ease;
+    }
+
+    .swatch-card:hover {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.45);
+    }
+
+    .swatch-card:active {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    .swatch-card.highlighted {
+      border-color: rgba(57, 255, 136, 0.55);
+      background: rgba(57, 255, 136, 0.05);
+      box-shadow: 0 0 20px rgba(57, 255, 136, 0.12);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #131519;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2C303A;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3E4452;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Circular (i) Info Badge Styling */
+    .info-badge-btn {
+      width: 17px;
+      height: 17px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(226, 232, 240, 0.85);
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .info-badge-btn:hover,
+    .info-badge-btn:focus-visible,
+    .info-badge-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #FFFFFF;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.38);
+      transform: scale(1.08);
+      outline: none;
+    }
+    .info-badge-btn.zaun-badge:hover,
+    .info-badge-btn.zaun-badge:focus-visible,
+    .info-badge-btn.zaun-badge.active {
+      background: rgba(57, 255, 136, 0.22);
+      border-color: rgba(57, 255, 136, 0.8);
+      color: #39FF88;
+      box-shadow: 0 0 10px rgba(57, 255, 136, 0.38);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-4 px-3 sm:py-8 sm:px-6 antialiased selection:bg-emerald-400/20 selection:text-emerald-200">
+
+  <!-- Main Studio Container -->
+  <main class="w-full max-w-[820px] rounded-2xl bg-[#131822] border border-white/[0.08] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.8)] overflow-visible transition-all duration-300">
+
+    <!-- Top Studio Header Bar -->
+    <header class="px-4 sm:px-6 py-3.5 rounded-t-2xl border-b border-white/[0.08] bg-[#0F131B]/90 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-emerald-400 to-cyan-300 shadow-[0_0_10px_rgba(52,211,153,0.6)]"></div>
+        <h1 class="text-[13px] sm:text-sm font-semibold tracking-tight text-zinc-100 flex items-center gap-2">
+          <span>ChromaLab</span>
+          <span class="text-zinc-600 font-mono font-normal">//</span>
+          <span class="text-zinc-400 font-normal hidden sm:inline">Color Theory Explorer</span>
+        </h1>
+      </div>
+
+      <!-- Preset, Live Preview & Standalone Export Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="inline-flex p-0.5 rounded-lg bg-[#0B0E14] border border-white/[0.08]">
+          <button id="preset-standard-btn" type="button"
+            class="px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-150 bg-[#1E2534] text-white shadow-sm">
+            Standard Wheel
+          </button>
+          <button id="preset-zaun-btn" type="button"
+            class="px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-150 text-zinc-400 hover:text-emerald-300 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#39FF88] shadow-[0_0_6px_#39FF88]"></span>
+            <span>Zaun (Arcane)</span>
+          </button>
+        </div>
+
+        <button id="toggle-live-ui-btn" type="button" title="Toggle Live UI Specimen Preview"
+          class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-white/[0.08] bg-[#0F131B] text-zinc-300 hover:text-white hover:border-white/[0.18] transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M3 9h18" />
+          </svg>
+          <span class="hidden sm:inline">Live UI</span>
+        </button>
+
+        <button id="export-html-btn" type="button" title="Download standalone .HTML file to share with friends"
+          class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-white/[0.08] bg-[#0F131B] text-zinc-300 hover:text-emerald-300 hover:border-emerald-400/35 transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>Save .HTML</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1. Hero Interactive 360° Color Wheel Viewport -->
+    <section class="relative px-3 sm:px-6 pt-3.5 pb-4 bg-gradient-to-b from-[#10141D] to-[#131822]">
+      
+      <!-- Top Corner Badges (Warm/Cool & Taxonomy Legend) -->
+      <div class="flex items-center justify-between gap-2 mb-1 sm:mb-0 relative z-10 pointer-events-none">
+        <!-- Top-Left Temperature Legend Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+          <button id="jump-warm-btn" type="button" title="Jump to Warm Spectrum (30°)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#241F19]/90 border border-amber-500/40 text-amber-200/95 hover:border-amber-400/70 transition-colors shadow-sm">
+            <span class="text-amber-400 text-xs leading-none">☀</span>
+            <span>Warm &lt;90° / &gt;270°</span>
+          </button>
+          <button id="jump-cool-btn" type="button" title="Jump to Cool Spectrum (180°)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#162229]/90 border border-sky-500/40 text-sky-200/95 hover:border-sky-400/70 transition-colors shadow-sm">
+            <span class="text-sky-400 text-xs leading-none">❄</span>
+            <span>Cool 90°–270°</span>
+          </button>
+        </div>
+
+        <!-- Top-Right Taxonomy Legend Pill -->
+        <div class="hidden sm:flex items-center gap-2.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[#14161B]/90 border border-white/[0.08] text-zinc-300 shadow-sm pointer-events-auto">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-white inline-block"></span>
+            <span>Primary</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-[1.5px] bg-white inline-block"></span>
+            <span>Secondary</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-1 h-1 rounded-full bg-zinc-400 inline-block"></span>
+            <span class="text-zinc-400">Tertiary</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Central High-DPI SVG Color Wheel Canvas -->
+      <div class="relative w-full flex items-center justify-center my-1 sm:-mt-3 sm:-mb-2">
+        <div class="w-full max-w-[390px] aspect-square relative flex items-center justify-center">
+          <svg id="wheel-svg" viewBox="0 0 420 420" class="w-full h-full overflow-visible wheel-interactive-cursor" aria-label="Interactive 360 degree color wheel">
+            <defs>
+              <filter id="hub-shadow" x="-25%" y="-25%" width="150%" height="150%">
+                <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.55" />
+              </filter>
+              <filter id="badge-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.65" />
+              </filter>
+              <filter id="marker-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.8" />
+              </filter>
+              <clipPath id="hub-clip">
+                <circle cx="210" cy="210" r="56" />
+              </clipPath>
+            </defs>
+
+            <!-- Layer 1: Outer Dashed Orbit Track & Warm/Cool Arcs -->
+            <g id="wheel-orbit-layer"></g>
+
+            <!-- Layer 2: 360° Segmented / Smooth Donut Ring -->
+            <g id="wheel-ring-layer"></g>
+
+            <!-- Layer 3: Inner Dark Well & Subtle Crosshairs -->
+            <circle cx="210" cy="210" r="113" fill="#0F131B" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+            <line x1="97" y1="210" x2="323" y2="210" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="2 3" />
+            <line x1="210" y1="97" x2="210" y2="323" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="2 3" />
+
+            <!-- Layer 4: Central Harmony Hub (Equal-Angle Pie Slices) -->
+            <g id="wheel-hub-layer" filter="url(#hub-shadow)">
+              <g id="hub-slices" clip-path="url(#hub-clip)"></g>
+              <circle cx="210" cy="210" r="56" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+              <!-- Center Dark Pivot Ring + White Dot -->
+              <circle cx="210" cy="210" r="14" fill="#131822" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+              <circle cx="210" cy="210" r="3.2" fill="#F8FAFC" />
+            </g>
+
+            <!-- Layer 5: Harmony Spoke Lines & Dashed Chords -->
+            <g id="wheel-connectors-layer"></g>
+
+            <!-- Layer 6: Active Wheel Ring Markers -->
+            <g id="wheel-markers-layer"></g>
+
+            <!-- Layer 7: Staggered Floating Degree Pills -->
+            <g id="wheel-badges-layer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bottom Wheel Controls / Hints -->
+      <div class="flex items-center justify-between gap-2 mt-1 relative z-10">
+        <!-- Ring Render Mode Toggle (36 Segments vs Smooth Continuous) -->
+        <button id="toggle-ring-style-btn" type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#0E1219]/90 border border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:border-white/[0.16] transition-all">
+          <span id="ring-style-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+          <span id="ring-style-label">36-Step</span>
+        </button>
+
+        <!-- Bottom-Right Drag Hint Pill -->
+        <div class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#0E1219]/90 border border-white/[0.08] text-zinc-400 tracking-tight">
+          Drag wheel or scrub hue
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 3-Column Telemetry Readout Strip -->
+    <section class="grid grid-cols-3 border-y border-white/[0.08] bg-[#10141D]/85 divide-x divide-white/[0.06]">
+      <div class="py-3 px-2 sm:px-4 text-center">
+        <div class="text-[11px] font-medium text-zinc-400 tracking-wide">Temperature</div>
+        <div id="telemetry-temp" class="mt-0.5 text-xs sm:text-[13.5px] font-semibold text-zinc-100 tabular-nums">Cool (100°)</div>
+      </div>
+      <div class="py-3 px-2 sm:px-4 text-center">
+        <div class="text-[11px] font-medium text-zinc-400 tracking-wide">Taxonomy</div>
+        <div id="telemetry-taxonomy" class="mt-0.5 text-xs sm:text-[13.5px] font-semibold text-zinc-100">Intermediate</div>
+      </div>
+      <div class="py-3 px-2 sm:px-4 text-center">
+        <div class="text-[11px] font-medium text-zinc-400 tracking-wide">Harmony</div>
+        <div id="telemetry-harmony" class="mt-0.5 text-xs sm:text-[13.5px] font-semibold text-zinc-100 tabular-nums">Analogous (3)</div>
+      </div>
+    </section>
+
+    <!-- 3. Harmony Swatch Cards Section -->
+    <section class="px-4 sm:px-6 pt-4 pb-2">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <h2 class="text-xs font-medium text-zinc-300">
+          Harmony Swatches <span class="text-zinc-500 font-normal">(Click to copy)</span>
+        </h2>
+
+        <!-- Color Format Toggle (HEX / HSL / OKLCH) -->
+        <div class="inline-flex p-0.5 rounded-lg bg-[#0B0E14] border border-white/[0.08]" role="group" aria-label="Color readout format">
+          <button type="button" data-format="HEX" class="format-btn px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium bg-[#1E2534] text-zinc-100 transition-colors">HEX</button>
+          <button type="button" data-format="HSL" class="format-btn px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium text-zinc-400 hover:text-zinc-200 transition-colors">HSL</button>
+          <button type="button" data-format="OKLCH" class="format-btn px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium text-zinc-400 hover:text-zinc-200 transition-colors">OKLCH</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Swatches Grid -->
+      <div id="swatches-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- 4. Harmony Modes (13 Modes + Interactive (i) Info Badges) & Studio Sliders -->
+    <section class="px-4 sm:px-6 pt-3 pb-5 space-y-4 relative">
+      
+      <!-- Harmony Mode Segmented Pill Grid -->
+      <div id="harmony-mode-section" class="relative">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium text-zinc-300">Harmony Mode</label>
+            <span class="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-white/[0.05] text-zinc-400 border border-white/[0.06]">13 Modes</span>
+          </div>
+          <span id="harmony-formula-hint" class="text-[11px] font-mono text-zinc-400 tabular-nums">-30° · 0° · +30°</span>
+        </div>
+
+        <!-- Mobile Docked Info Popover Slot (Visible on <640px when an (i) badge is tapped) -->
+        <div id="mobile-info-slot" class="sm:hidden mb-2"></div>
+
+        <!-- 13 Harmony Mode Pill Buttons (Rendered dynamically with circular (i) info badges) -->
+        <div id="harmony-tabs" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 p-1.5 rounded-xl bg-[#0B0E14] border border-white/[0.08]">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- 3-Column Studio Slider Deck -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 pt-1">
+        <!-- Base Hue -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="slider-hue" class="text-xs font-medium text-zinc-300">Base Hue</label>
+            <span id="readout-hue" class="text-xs font-mono font-medium text-zinc-200 tabular-nums">100°</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <input id="slider-hue" type="range" min="0" max="360" value="100" class="studio-slider"
+              style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);" />
+          </div>
+        </div>
+
+        <!-- Saturation -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="slider-sat" class="text-xs font-medium text-zinc-300">Saturation</label>
+            <span id="readout-sat" class="text-xs font-mono font-medium text-zinc-200 tabular-nums">85%</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <input id="slider-sat" type="range" min="0" max="100" value="85" class="studio-slider" />
+          </div>
+        </div>
+
+        <!-- Lightness -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="slider-light" class="text-xs font-medium text-zinc-300">Lightness</label>
+            <span id="readout-light" class="text-xs font-mono font-medium text-zinc-200 tabular-nums">50%</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <input id="slider-light" type="range" min="5" max="95" value="50" class="studio-slider" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Interactive Zaun (Arcane) Color Theory Blueprint Guide-Template -->
+    <section id="zaun-blueprint-drawer" class="border-t border-white/[0.08] bg-[#0F131B]">
+      <!-- Collapsible Drawer Header -->
+      <button id="toggle-zaun-drawer-btn" type="button"
+        class="w-full px-4 sm:px-6 py-3 flex items-center justify-between text-left hover:bg-white/[0.02] transition-colors">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-400/30 text-[#39FF88] text-xs font-mono font-bold">Z</span>
+          <div>
+            <span class="text-xs font-semibold text-zinc-100">Zaun (Arcane) Color Theory Blueprint</span>
+            <span class="hidden sm:inline text-[11px] text-zinc-400 ml-2">— Split-Complementary &amp; Tetradic Tension Guide</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="zaun-drawer-status" class="text-[10.5px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Guide Ready</span>
+          <svg id="zaun-chevron" class="w-4 h-4 text-zinc-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <!-- Drawer Body -->
+      <div id="zaun-drawer-content" class="hidden px-4 sm:px-6 pb-5 pt-1 space-y-4 border-t border-white/[0.05]">
+        
+        <!-- Row 1: 3 Switchable Zaun Vibe Sub-Templates -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Zaun Atmosphere Sub-Templates</div>
+            <p class="text-[11.5px] text-zinc-400 mt-0.5">Select an Undercity lighting mood to load its calibrated swatches onto the wheel.</p>
+          </div>
+          <div class="inline-flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#0B0E14] border border-white/[0.08]">
+            <button type="button" data-zaun-vibe="chembaron" class="zaun-vibe-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-[#1F2927] text-[#39FF88] border border-emerald-500/30 transition-all">
+              Chem-Baron Neon
+            </button>
+            <button type="button" data-zaun-vibe="lastdrop" class="zaun-vibe-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-amber-200 border border-transparent transition-all">
+              Last Drop Tavern
+            </button>
+            <button type="button" data-zaun-vibe="deepsump" class="zaun-vibe-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-teal-200 border border-transparent transition-all">
+              Deep Sump Shadows
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Interactive 60–30–10 Architectural Ratio Visualizer -->
+        <div class="p-3.5 rounded-xl bg-[#131822] border border-white/[0.08] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-zinc-200">60–30–10 Architectural Ratio Blueprint</span>
+            <span class="text-[11px] font-mono text-zinc-400">Click segment to spotlight swatch</span>
+          </div>
+          
+          <!-- Proportion Bar -->
+          <div id="zaun-ratio-bar" class="w-full h-9 rounded-lg overflow-hidden flex border border-white/[0.1] shadow-inner cursor-pointer">
+            <button type="button" data-ratio-target="3" id="ratio-60"
+              class="h-full flex items-center justify-center px-2 text-[11px] font-mono font-semibold transition-all hover:brightness-110 relative group"
+              style="width: 60%; background-color: #1A2E2B; color: #A7F3D0;">
+              <span>60% Sump Slate</span>
+            </button>
+            <button type="button" data-ratio-target="2" id="ratio-30"
+              class="h-full flex items-center justify-center px-2 text-[11px] font-mono font-semibold border-x border-black/30 transition-all hover:brightness-110"
+              style="width: 30%; background-color: #B87333; color: #FFFBEB;">
+              <span>30% Brass</span>
+            </button>
+            <button type="button" data-ratio-target="0" id="ratio-10a"
+              class="h-full flex items-center justify-center px-1 text-[10px] font-mono font-bold transition-all hover:brightness-110"
+              style="width: 6%; background-color: #39FF88; color: #052E16;" title="6% Chemtech Green Focal">
+              <span>6%</span>
+            </button>
+            <button type="button" data-ratio-target="1" id="ratio-10b"
+              class="h-full flex items-center justify-center px-1 text-[10px] font-mono font-bold border-l border-black/30 transition-all hover:brightness-110"
+              style="width: 4%; background-color: #8A3FFC; color: #F5F3FF;" title="4% Shimmer Violet Contrast">
+              <span>4%</span>
+            </button>
+          </div>
+
+          <div id="zaun-ratio-caption" class="text-[11.5px] text-zinc-400 leading-relaxed">
+            Composition Rule: Anchor 60% of surfaces in low-saturation Sump Slate (#1A2E2B), build 30% structural silhouettes with warm Oxidized Brass (#B87333), and reserve 10% for high-voltage Chemtech (#39FF88) &amp; Shimmer (#8A3FFC) focal tension.
+          </div>
+        </div>
+
+        <!-- Row 3: Hue Zone & Role Reference Chips with One-Click Snap -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <div class="p-2.5 rounded-xl bg-[#131822] border border-white/[0.08] flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-mono text-[#39FF88]">145°–160°</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300">Base</span>
+              </div>
+              <div class="text-xs font-medium text-zinc-200 mt-1">Toxic Chemtech</div>
+              <p class="text-[10.5px] text-zinc-400 mt-0.5 leading-snug">High-sat glowing vents &amp; chem-tanks.</p>
+            </div>
+            <button type="button" data-snap-hue="152" data-snap-sat="92" data-snap-light="56"
+              class="snap-zone-btn w-full py-1 rounded-md text-[10.5px] font-medium bg-white/[0.04] hover:bg-emerald-500/20 text-zinc-300 hover:text-emerald-200 border border-white/[0.06] transition-colors">
+              Snap Wheel to 152°
+            </button>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-[#131822] border border-white/[0.08] flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-mono text-purple-300">285°–315°</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300">Accent 1</span>
+              </div>
+              <div class="text-xs font-medium text-zinc-200 mt-1">Shimmer Violet</div>
+              <p class="text-[10.5px] text-zinc-400 mt-0.5 leading-snug">High-voltage magenta/violet contrast.</p>
+            </div>
+            <button type="button" data-snap-hue="298" data-snap-sat="88" data-snap-light="58"
+              class="snap-zone-btn w-full py-1 rounded-md text-[10.5px] font-medium bg-white/[0.04] hover:bg-purple-500/20 text-zinc-300 hover:text-purple-200 border border-white/[0.06] transition-colors">
+              Snap Wheel to 298°
+            </button>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-[#131822] border border-white/[0.08] flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-mono text-amber-300">25°–38°</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">Accent 2</span>
+              </div>
+              <div class="text-xs font-medium text-zinc-200 mt-1">Oxidized Brass</div>
+              <p class="text-[10.5px] text-zinc-400 mt-0.5 leading-snug">Warm metallic pipes, gears &amp; lamps.</p>
+            </div>
+            <button type="button" data-snap-hue="32" data-snap-sat="56" data-snap-light="46"
+              class="snap-zone-btn w-full py-1 rounded-md text-[10.5px] font-medium bg-white/[0.04] hover:bg-amber-500/20 text-zinc-300 hover:text-amber-200 border border-white/[0.06] transition-colors">
+              Snap Wheel to 32°
+            </button>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-[#131822] border border-white/[0.08] flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-mono text-teal-300">185°–200°</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300">Neutral</span>
+              </div>
+              <div class="text-xs font-medium text-zinc-200 mt-1">Sump Slate</div>
+              <p class="text-[10.5px] text-zinc-400 mt-0.5 leading-snug">Low-sat wet stone &amp; industrial haze.</p>
+            </div>
+            <button type="button" data-snap-hue="192" data-snap-sat="26" data-snap-light="16"
+              class="snap-zone-btn w-full py-1 rounded-md text-[10.5px] font-medium bg-white/[0.04] hover:bg-teal-500/20 text-zinc-300 hover:text-teal-200 border border-white/[0.06] transition-colors">
+              Snap Wheel to 192°
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Optional Live UI Component Specimen Drawer (Toggled via Top Header "Live UI" Button) -->
+    <section id="live-ui-specimen" class="hidden rounded-b-2xl border-t border-white/[0.08] bg-[#0B0E14] px-4 sm:px-6 py-4">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span class="text-xs font-semibold text-zinc-200">Live UI Component Specimen</span>
+          <span class="text-[11px] text-zinc-500">— Previewing active harmony swatches in interface tokens</span>
+        </div>
+        <button id="close-live-ui-btn" type="button" class="text-[11px] text-zinc-400 hover:text-zinc-200 font-mono">Close [×]</button>
+      </div>
+
+      <div id="specimen-canvas" class="rounded-xl p-4 border transition-colors duration-300 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Mock Card 1 -->
+        <div id="specimen-card-a" class="rounded-xl p-3.5 border backdrop-blur-sm space-y-2.5 transition-all">
+          <div class="flex items-center justify-between">
+            <span id="specimen-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider">Active Node</span>
+            <span id="specimen-metric" class="text-xs font-mono font-semibold">98.4% Sync</span>
+          </div>
+          <div id="specimen-title" class="text-sm font-semibold">Harmonic Interface Surface</div>
+          <p id="specimen-body" class="text-xs leading-relaxed opacity-80">
+            Real-time contrast &amp; surface elevation test using your selected wheel harmony roles.
+          </p>
+          <div class="flex items-center gap-2 pt-1">
+            <button id="specimen-primary-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-transform active:scale-95">
+              Primary Action
+            </button>
+            <button id="specimen-secondary-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-transform active:scale-95">
+              Secondary
+            </button>
+          </div>
+        </div>
+
+        <!-- Mock Token Breakdown -->
+        <div id="specimen-card-b" class="rounded-xl p-3.5 border flex flex-col justify-between space-y-2">
+          <div class="text-[11px] font-mono uppercase tracking-wider opacity-70">Mapped Token Roles</div>
+          <div id="specimen-token-list" class="space-y-1.5 text-xs font-mono"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Floating Notification Pill for Keyboard/Clipboard/Export Feedback -->
+  <div id="toast-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2">
+    <div class="px-3.5 py-1.5 rounded-full bg-[#19202D]/95 border border-white/15 shadow-xl text-xs font-mono text-zinc-100 flex items-center gap-2">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-text">Copied #5BEC13</span>
+    </div>
+  </div>
+
+  <!-- Desktop Floating Glassmorphic Info Popover (Viewport Edge-Clamped) -->
+  <div id="desktop-info-popover" role="tooltip"
+    class="fixed z-50 hidden w-[320px] max-w-[92vw] rounded-xl bg-[#131822]/95 backdrop-blur-xl border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.85)] p-3.5 pointer-events-auto animate-pop">
+    <!-- Populated dynamically via JS -->
+  </div>
+
+  <script>
+    /**
+     * ChromaLab — Standalone Interactive Color Theory & Zaun Blueprint Explorer
+     * 100% self-contained single-file architecture with pure SVG rendering,
+     * exact HSL/OKLCH/WCAG math, 13 color theory harmony modes, interactive circular (i)
+     * technical + analogy popovers, collision-free degree badges, Zaun blueprints,
+     * and one-click standalone HTML file export.
+     */
+
+    let pristineHtmlSnapshot = '';
+
+    // =========================================================================
+    // 1. STATE, 13 HARMONY MODES CATALOG & CONSTANTS
+    // =========================================================================
+    const HARMONY_MODES = [
+      {
+        id: 'Complementary',
+        label: 'Complementary',
+        formula: '0° · 180°',
+        tech: 'Pairs two hues in direct chromatic opposition across a 180° axis to trigger maximum simultaneous contrast.',
+        analogy: 'Like a spotlight on a dark stage—the sharp opponent tension makes each hue appear measurably more vivid.'
+      },
+      {
+        id: 'Analogous',
+        label: 'Analogous',
+        formula: '-30° · 0° · +30°',
+        tech: 'Groups three hues in tight spectral adjacency (±30°) for low-interval chromatic consonance and unified temperature.',
+        analogy: 'Like neighboring notes played smoothly on a piano—they blend like a seamless sunset gradient without visual friction.'
+      },
+      {
+        id: 'Triadic',
+        label: 'Triadic',
+        formula: '0° · 120° · 240°',
+        tech: 'Spans an equilateral chromatic triad at 120° intervals to achieve vibrant polychromatic perceptual equilibrium.',
+        analogy: 'Like a three-legged camera tripod—each 120° interval carries equal visual weight so the palette stays balanced even at bold saturations.'
+      },
+      {
+        id: 'Split-Complementary',
+        label: 'Split-Comp',
+        formula: '0° · 150° · 210°',
+        tech: 'Replaces a direct opposite with a bifurcated complement (±150°), achieving chromatic tension attenuation without losing vibrancy.',
+        analogy: 'Like a taut slingshot—one anchor hue pulls against two flanking counterweights for high contrast without harsh edge vibration.'
+      },
+      {
+        id: 'Tetradic',
+        label: 'Tetradic',
+        formula: '0° · 60° · 180° · 240°',
+        tech: 'Locks two complementary pairs into a rectangular dual-axis complementation forming an asymmetrical tetrachord.',
+        analogy: 'Like a four-piece jazz quartet—rich harmonic interplay works effortlessly when one dominant voice leads and the other three comp softly.'
+      },
+      {
+        id: 'Square Tetrad',
+        label: 'Square Tetrad',
+        formula: '0° · 90° · 180° · 270°',
+        tech: 'Distributes four hues at orthogonal 90° intervals for equidistant polychromatic symmetry across the spectrum.',
+        analogy: 'Like four compass bearings pulling equally across warm and cool quadrants—requiring clear value-chroma hierarchy so no hue fights for dominance.'
+      },
+      {
+        id: 'Double Split-Comp',
+        label: 'Double Split',
+        formula: '-30° · +30° · 150° · 210°',
+        tech: 'Projects a cross-axial X-chord linking two analogous pairs across the wheel for compound opponent tension.',
+        analogy: 'Like two rival duos facing off across a room—dynamic and complex when one pair acts as warm light and the opposite pair acts as cool shadow.'
+      },
+      {
+        id: 'Analogous + Accent',
+        label: 'Analogous + Accent',
+        formula: '-30° · 0° · +30° · 180°',
+        tech: 'Anchors a consonant spectral field (±30°) against a single 180° complementary focal counterpoint.',
+        analogy: 'Like a lone crimson umbrella in a misty blue-green forest—the calm neighborhood makes the opposite accent pop with surgical precision.'
+      },
+      {
+        id: 'Extended Analogous',
+        label: 'Extended Analogous',
+        formula: '-45° · -15° · +15° · +45°',
+        tech: 'Spans a 90° quadrant spectral progression using luminance-stepped gradation across four closely related hues.',
+        analogy: 'Like dawn light shifting from cool teal shadow into warm gold across a hillside—building deep atmospheric richness inside one tonal family.'
+      },
+      {
+        id: 'Pentadic',
+        label: 'Pentadic',
+        formula: '0° · 72° · 144° · 216° · 288°',
+        tech: 'Divides the wheel via pentagonal 72° spectral division for wide polychromatic dispersion echoing Munsell’s 5 principal hues.',
+        analogy: 'Like white light refracting through a cut crystal prism—spanning the full spectrum and best tamed by muting four hues into subtle supports.'
+      },
+      {
+        id: 'Monochromatic',
+        label: 'Monochromatic',
+        formula: '0° Value/Chroma Steps',
+        tech: 'Maintains a constant hue angle while stepping saturation and lightness for single-hue value-chroma modulation and tonal chiaroscuro.',
+        analogy: 'Like carving relief sculpture from a single block of marble—light and shadow alone sculpt hierarchy with zero hue distraction.'
+      },
+      {
+        id: 'Selective Accent',
+        label: 'Selective Accent',
+        formula: 'Achromatic + 0° Hero',
+        tech: 'Pairs a desaturated achromatic value scale (~2% chroma) with selective chromatic isolation on a single high-chroma hero hue.',
+        analogy: 'Like a black-and-white cinema frame where a single object glows in full color—directing the viewer’s eye with absolute authority.'
+      },
+      {
+        id: 'Zaun Blueprint',
+        label: 'Zaun Blueprint',
+        formula: '152° · 298° · 32° · 192°',
+        tech: 'Combines split-complementary atmospheric tension (toxic green vs. violet/brass) governed by a strict 60-30-10 tonal hierarchy.',
+        analogy: 'Like bioluminescent moss glowing inside corroded copper pipes in a deep canyon—muted smoggy slates let neon shimmer accents ignite.',
+        isZaun: true
+      }
+    ];
+
+    const ZAUN_SUBTEMPLATES = {
+      chembaron: {
+        id: 'chembaron',
+        name: 'Chem-Baron Neon',
+        baseHue: 152,
+        baseSat: 96,
+        baseLight: 58,
+        ratios: { base: 6, accent1: 4, accent2: 30, neutral: 60 },
+        caption: 'Composition Rule: Anchor 60% of surfaces in low-saturation Sump Slate (#1A2E2B), build 30% structural silhouettes with warm Oxidized Brass (#B87333), and reserve 10% for high-voltage Chemtech (#39FF88) & Shimmer (#8A3FFC) focal tension.',
+        swatches: [
+          { role: 'Base (Chemtech)', hex: '#39FF88', h: 152, s: 100, l: 61 },
+          { role: 'Accent 1 (Shimmer)', hex: '#8A3FFC', h: 298, s: 97, l: 62 },
+          { role: 'Accent 2 (Brass)', hex: '#B87333', h: 32, s: 57, l: 46 },
+          { role: 'Neutral (Sump Slate)', hex: '#1A2E2B', h: 192, s: 28, l: 14 }
+        ]
+      },
+      lastdrop: {
+        id: 'lastdrop',
+        name: 'Last Drop Tavern',
+        baseHue: 32,
+        baseSat: 64,
+        baseLight: 53,
+        ratios: { base: 30, accent1: 4, accent2: 6, neutral: 60 },
+        caption: 'Composition Rule: Warm amber lantern glow (#D4883A) cuts through 60% smoky mahogany shadow (#1B1615), balanced by deep verdigris glass (#23423E) and subtle Shimmer neon reflections (#9D4EDD).',
+        swatches: [
+          { role: 'Base (Amber Lamp)', hex: '#D4883A', h: 32, s: 64, l: 53 },
+          { role: 'Accent 1 (Shimmer)', hex: '#9D4EDD', h: 285, s: 68, l: 59 },
+          { role: 'Accent 2 (Verdigris)', hex: '#23423E', h: 175, s: 31, l: 20 },
+          { role: 'Neutral (Tavern Char)', hex: '#1B1615', h: 10, s: 12, l: 9 }
+        ]
+      },
+      deepsump: {
+        id: 'deepsump',
+        name: 'Deep Sump Shadows',
+        baseHue: 152,
+        baseSat: 68,
+        baseLight: 46,
+        ratios: { base: 6, accent1: 4, accent2: 30, neutral: 60 },
+        caption: 'Composition Rule: Subterranean trench atmosphere—60% abyssal slate (#101D1B) and 30% tarnished copper pipes (#8C5327) punctuated by muffled bioluminescent green (#26C46D) and deep Shimmer residue (#4A2B7A).',
+        swatches: [
+          { role: 'Base (Sump Glow)', hex: '#26C46D', h: 152, s: 68, l: 46 },
+          { role: 'Accent 1 (Deep Shimmer)', hex: '#4A2B7A', h: 288, s: 48, l: 32 },
+          { role: 'Accent 2 (Rust Pipe)', hex: '#8C5327', h: 28, s: 56, l: 35 },
+          { role: 'Neutral (Abyssal Mist)', hex: '#101D1B', h: 192, s: 29, l: 9 }
+        ]
+      }
+    };
+
+    const state = {
+      hue: 100,
+      sat: 85,
+      light: 50,
+      mode: 'Analogous',
+      format: 'HEX',
+      segmentedRing: true,
+      zaunVibe: 'chembaron',
+      zaunDrawerOpen: false,
+      liveUiOpen: false,
+      highlightedSwatchIdx: null,
+      isDragging: false,
+      activeInfoModeId: null,
+      pinnedInfoModeId: null
+    };
+
+    let hoverCloseTimer = null;
+
+    // =========================================================================
+    // 2. COLOR CONVERSION & ACCESSIBILITY MATH ENGINE
+    // =========================================================================
+    function normHue(h) {
+      return ((Math.round(h) % 360) + 360) % 360;
+    }
+
+    function hslToRgb(h, s, l) {
+      const hNorm = ((h % 360) + 360) % 360;
+      const sNorm = Math.max(0, Math.min(100, s)) / 100;
+      const lNorm = Math.max(0, Math.min(100, l)) / 100;
+
+      const c = (1 - Math.abs(2 * lNorm - 1)) * sNorm;
+      const x = c * (1 - Math.abs(((hNorm / 60) % 2) - 1));
+      const m = lNorm - c / 2;
+
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (hNorm < 60) { r1 = c; g1 = x; b1 = 0; }
+      else if (hNorm < 120) { r1 = x; g1 = c; b1 = 0; }
+      else if (hNorm < 180) { r1 = 0; g1 = c; b1 = x; }
+      else if (hNorm < 240) { r1 = 0; g1 = x; b1 = c; }
+      else if (hNorm < 300) { r1 = x; g1 = 0; b1 = c; }
+      else { r1 = c; g1 = 0; b1 = x; }
+
+      return {
+        r: Math.round((r1 + m) * 255),
+        g: Math.round((g1 + m) * 255),
+        b: Math.round((b1 + m) * 255)
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b]
+        .map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+    }
+
+    function hslToHex(h, s, l) {
+      const { r, g, b } = hslToRgb(h, s, l);
+      return rgbToHex(r, g, b);
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      return {
+        r: parseInt(clean.substring(0, 2), 16),
+        g: parseInt(clean.substring(2, 4), 16),
+        b: parseInt(clean.substring(4, 6), 16)
+      };
+    }
+
+    function relativeLuminance(r, g, b) {
+      const toLinear = c => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+    }
+
+    function getContrastRatio(hex1, hex2) {
+      const c1 = hexToRgb(hex1);
+      const c2 = hexToRgb(hex2);
+      const L1 = relativeLuminance(c1.r, c1.g, c1.b);
+      const L2 = relativeLuminance(c2.r, c2.g, c2.b);
+      const lighter = Math.max(L1, L2);
+      const darker = Math.min(L1, L2);
+      return ((lighter + 0.05) / (darker + 0.05)).toFixed(1);
+    }
+
+    function getContrastAgainstDark(hex) {
+      return getContrastRatio(hex, '#131822');
+    }
+
+    function rgbToOklch(r, g, b) {
+      const toLin = c => {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      };
+      const lr = toLin(r), lg = toLin(g), lb = toLin(b);
+
+      const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+      const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+      const s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+
+      const l_ = Math.cbrt(l);
+      const m_ = Math.cbrt(m);
+      const s_ = Math.cbrt(s);
+
+      const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+      const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+      const bVal = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+      const C = Math.sqrt(a * a + bVal * bVal);
+      let H = Math.atan2(bVal, a) * (180 / Math.PI);
+      if (H < 0) H += 360;
+
+      return {
+        L: Math.round(L * 100),
+        C: C.toFixed(2),
+        H: Math.round(H)
+      };
+    }
+
+    function formatColorString(swatch, format) {
+      if (format === 'HEX') return swatch.hex;
+      if (format === 'HSL') return `${normHue(swatch.h)}° ${Math.round(swatch.s)}% ${Math.round(swatch.l)}%`;
+      if (format === 'OKLCH') {
+        const { r, g, b } = hexToRgb(swatch.hex);
+        const ok = rgbToOklch(r, g, b);
+        return `${ok.L}% ${ok.C} ${ok.H}°`;
+      }
+      return swatch.hex;
+    }
+
+    // =========================================================================
+    // 3. HARMONY & TAXONOMY ENGINE (13 MODES)
+    // =========================================================================
+    function getTemperatureInfo(h) {
+      const deg = normHue(h);
+      const isWarm = deg < 90 || deg > 270;
+      return {
+        label: isWarm ? `Warm (${deg}°)` : `Cool (${deg}°)`,
+        isWarm
+      };
+    }
+
+    function getTaxonomyInfo(h) {
+      const deg = normHue(h);
+      const primaries = [0, 120, 240];
+      const secondaries = [60, 180, 300];
+      const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+      if (primaries.some(p => dist(deg, p) <= 10)) return 'Primary';
+      if (secondaries.some(s => dist(deg, s) <= 10)) return 'Secondary';
+      return 'Intermediate';
+    }
+
+    function computeHarmonySwatches() {
+      const h = normHue(state.hue);
+      const s = state.sat;
+      const l = state.light;
+
+      if (state.mode === 'Zaun Blueprint') {
+        const vibe = ZAUN_SUBTEMPLATES[state.zaunVibe] || ZAUN_SUBTEMPLATES.chembaron;
+        return vibe.swatches.map((sw, idx) => {
+          if (idx === 0) {
+            return {
+              role: sw.role,
+              h: h,
+              s: s,
+              l: l,
+              hex: hslToHex(h, s, l),
+              isBase: true
+            };
+          }
+          return { ...sw, isBase: false };
+        });
+      }
+
+      switch (state.mode) {
+        case 'Complementary':
+          return [
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Complement (+180°)', h: normHue(h + 180), s, l, hex: hslToHex(h + 180, s, l), isBase: false }
+          ];
+
+        case 'Triadic':
+          return [
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Triad (+120°)', h: normHue(h + 120), s, l, hex: hslToHex(h + 120, s, l), isBase: false },
+            { role: 'Triad (+240°)', h: normHue(h + 240), s, l, hex: hslToHex(h + 240, s, l), isBase: false }
+          ];
+
+        case 'Split-Complementary':
+          return [
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Split (-150°)', h: normHue(h + 210), s, l, hex: hslToHex(h + 210, s, l), isBase: false },
+            { role: 'Split (+150°)', h: normHue(h + 150), s, l, hex: hslToHex(h + 150, s, l), isBase: false }
+          ];
+
+        case 'Tetradic':
+          return [
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Adjacent (+60°)', h: normHue(h + 60), s, l, hex: hslToHex(h + 60, s, l), isBase: false },
+            { role: 'Opposite (+180°)', h: normHue(h + 180), s, l, hex: hslToHex(h + 180, s, l), isBase: false },
+            { role: 'Opp. Adj (+240°)', h: normHue(h + 240), s, l, hex: hslToHex(h + 240, s, l), isBase: false }
+          ];
+
+        case 'Square Tetrad':
+          return [
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Square (+90°)', h: normHue(h + 90), s, l, hex: hslToHex(h + 90, s, l), isBase: false },
+            { role: 'Square (+180°)', h: normHue(h + 180), s, l, hex: hslToHex(h + 180, s, l), isBase: false },
+            { role: 'Square (+270°)', h: normHue(h + 270), s, l, hex: hslToHex(h + 270, s, l), isBase: false }
+          ];
+
+        case 'Double Split-Comp':
+          return [
+            { role: 'Pair A (-30°)', h: normHue(h - 30), s, l, hex: hslToHex(h - 30, s, l), isBase: false },
+            { role: 'Base (+30° Axis)', h: normHue(h + 30), s, l, hex: hslToHex(h + 30, s, l), isBase: true },
+            { role: 'Opp. Pair (+150°)', h: normHue(h + 150), s, l, hex: hslToHex(h + 150, s, l), isBase: false },
+            { role: 'Opp. Pair (+210°)', h: normHue(h + 210), s, l, hex: hslToHex(h + 210, s, l), isBase: false }
+          ];
+
+        case 'Analogous + Accent':
+          return [
+            { role: 'Adjacent (-30°)', h: normHue(h - 30), s, l, hex: hslToHex(h - 30, s, l), isBase: false },
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Adjacent (+30°)', h: normHue(h + 30), s, l, hex: hslToHex(h + 30, s, l), isBase: false },
+            { role: 'Accent (+180°)', h: normHue(h + 180), s, l, hex: hslToHex(h + 180, s, l), isBase: false }
+          ];
+
+        case 'Extended Analogous': {
+          const l1 = Math.max(18, l - 10);
+          const l2 = Math.min(82, l + 8);
+          return [
+            { role: 'Deep Edge (-45°)', h: normHue(h - 45), s, l: l1, hex: hslToHex(h - 45, s, l1), isBase: false },
+            { role: 'Inner Left (-15°)', h: normHue(h - 15), s, l, hex: hslToHex(h - 15, s, l), isBase: false },
+            { role: 'Base Core (+15°)', h: normHue(h + 15), s, l, hex: hslToHex(h + 15, s, l), isBase: true },
+            { role: 'Highlight (+45°)', h: normHue(h + 45), s, l: l2, hex: hslToHex(h + 45, s, l2), isBase: false }
+          ];
+        }
+
+        case 'Pentadic':
+          return [
+            { role: 'Base (0°)', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Pentad (+72°)', h: normHue(h + 72), s, l, hex: hslToHex(h + 72, s, l), isBase: false },
+            { role: 'Pentad (+144°)', h: normHue(h + 144), s, l, hex: hslToHex(h + 144, s, l), isBase: false },
+            { role: 'Pentad (+216°)', h: normHue(h + 216), s, l, hex: hslToHex(h + 216, s, l), isBase: false },
+            { role: 'Pentad (+288°)', h: normHue(h + 288), s, l, hex: hslToHex(h + 288, s, l), isBase: false }
+          ];
+
+        case 'Monochromatic': {
+          const lTint = Math.min(88, l + 24);
+          const sTint = Math.max(15, s - 12);
+          const lShade = Math.max(16, l - 24);
+          return [
+            { role: 'Tint (+24% Light)', h: h, s: sTint, l: lTint, hex: hslToHex(h, sTint, lTint), isBase: false },
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Shade (-24% Light)', h: h, s, l: lShade, hex: hslToHex(h, s, lShade), isBase: false }
+          ];
+        }
+
+        case 'Selective Accent': {
+          const neutralSat = Math.min(4, Math.round(s * 0.05));
+          return [
+            { role: 'Carbon Neutral (14%)', h: h, s: neutralSat, l: 14, hex: hslToHex(h, neutralSat, 14), isBase: false },
+            { role: 'Ash Neutral (44%)', h: h, s: neutralSat, l: 44, hex: hslToHex(h, neutralSat, 44), isBase: false },
+            { role: 'Hero Chroma (0°)', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Chalk Neutral (84%)', h: h, s: neutralSat, l: 84, hex: hslToHex(h, neutralSat, 84), isBase: false }
+          ];
+        }
+
+        case 'Analogous':
+        default:
+          return [
+            { role: 'Adjacent (-30°)', h: normHue(h - 30), s, l, hex: hslToHex(h - 30, s, l), isBase: false },
+            { role: 'Base Hue', h: h, s, l, hex: hslToHex(h, s, l), isBase: true },
+            { role: 'Adjacent (+30°)', h: normHue(h + 30), s, l, hex: hslToHex(h + 30, s, l), isBase: false }
+          ];
+      }
+    }
+
+    // =========================================================================
+    // 4. SVG GEOMETRY & HIGH-DPI WHEEL RENDERER
+    // =========================================================================
+    const CX = 210;
+    const CY = 210;
+    const R_OUTER = 166;
+    const R_INNER = 123;
+    const R_MID = (R_OUTER + R_INNER) / 2;
+    const R_ORBIT = 178;
+    const R_HUB = 56;
+
+    // 0° = Red at top (12 o'clock), clockwise
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return {
+        x: cx + r * Math.cos(rad),
+        y: cy + r * Math.sin(rad)
+      };
+    }
+
+    function describeArc(cx, cy, r, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, r, startAngle);
+      const end = polarToCartesian(cx, cy, r, endAngle);
+      const diff = ((endAngle - startAngle) % 360 + 360) % 360;
+      const largeArc = diff > 180 ? 1 : 0;
+      return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+    }
+
+    function describeRingSegment(cx, cy, rInner, rOuter, startAngle, endAngle) {
+      const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
+      const p2 = polarToCartesian(cx, cy, rOuter, endAngle);
+      const p3 = polarToCartesian(cx, cy, rInner, endAngle);
+      const p4 = polarToCartesian(cx, cy, rInner, startAngle);
+      const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+
+      return [
+        `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+        `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+        `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+        `A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+        'Z'
+      ].join(' ');
+    }
+
+    function describePieSlice(cx, cy, r, startAngle, endAngle) {
+      const p1 = polarToCartesian(cx, cy, r, startAngle);
+      const p2 = polarToCartesian(cx, cy, r, endAngle);
+      const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+      return `M ${cx} ${cy} L ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} Z`;
+    }
+
+    function renderWheelBase() {
+      const orbitLayer = document.getElementById('wheel-orbit-layer');
+      const ringLayer = document.getElementById('wheel-ring-layer');
+
+      // Outer Warm & Cool Dashed Orbit Arcs
+      const warmArc1 = describeArc(CX, CY, R_ORBIT, 270, 360);
+      const warmArc2 = describeArc(CX, CY, R_ORBIT, 0, 90);
+      const coolArc = describeArc(CX, CY, R_ORBIT, 90, 270);
+
+      let orbitHTML = `
+        <path d="${warmArc1}" fill="none" stroke="rgba(245, 158, 11, 0.42)" stroke-width="1.35" stroke-dasharray="3.5 3.5" />
+        <path d="${warmArc2}" fill="none" stroke="rgba(245, 158, 11, 0.42)" stroke-width="1.35" stroke-dasharray="3.5 3.5" />
+        <path d="${coolArc}" fill="none" stroke="rgba(56, 189, 248, 0.42)" stroke-width="1.35" stroke-dasharray="3.5 3.5" />
+      `;
+
+      // 36 Outer Orbit Ticks + Primary (Circle), Secondary (Square), Tertiary (Dot) Markers
+      for (let deg = 0; deg < 360; deg += 10) {
+        const pt = polarToCartesian(CX, CY, R_ORBIT, deg);
+        if (deg === 0 || deg === 120 || deg === 240) {
+          orbitHTML += `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="3.4" fill="#F8FAFC" stroke="#0F131B" stroke-width="1" />`;
+        } else if (deg === 60 || deg === 180 || deg === 300) {
+          orbitHTML += `<rect x="${(pt.x - 3.1).toFixed(2)}" y="${(pt.y - 3.1).toFixed(2)}" width="6.2" height="6.2" rx="1.2" fill="#F8FAFC" stroke="#0F131B" stroke-width="1" />`;
+        } else {
+          orbitHTML += `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="1.4" fill="rgba(255,255,255,0.45)" />`;
+        }
+      }
+      orbitLayer.innerHTML = orbitHTML;
+
+      // Render 360° Spectrum Ring (36 Segmented Steps or 360 Smooth Steps)
+      const steps = state.segmentedRing ? 36 : 360;
+      const stepDeg = 360 / steps;
+      const overlap = state.segmentedRing ? 0 : 0.35;
+      let ringHTML = '';
+
+      for (let i = 0; i < steps; i++) {
+        const startA = i * stepDeg - stepDeg / 2;
+        const endA = startA + stepDeg + overlap;
+        const hueVal = normHue(i * stepDeg);
+        const fillHex = hslToHex(hueVal, state.sat, state.light);
+        const d = describeRingSegment(CX, CY, R_INNER, R_OUTER, startA, endA);
+        const strokeAttr = state.segmentedRing ? `stroke="rgba(15, 19, 27, 0.25)" stroke-width="0.6"` : `stroke="none"`;
+        ringHTML += `<path d="${d}" fill="${fillHex}" ${strokeAttr} />`;
+      }
+
+      ringHTML += `
+        <circle cx="${CX}" cy="${CY}" r="${R_OUTER}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+        <circle cx="${CX}" cy="${CY}" r="${R_INNER}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+      `;
+      ringLayer.innerHTML = ringHTML;
+    }
+
+    function renderHarmonyOverlay(swatches) {
+      const hubSlices = document.getElementById('hub-slices');
+      const connectorsLayer = document.getElementById('wheel-connectors-layer');
+      const markersLayer = document.getElementById('wheel-markers-layer');
+      const badgesLayer = document.getElementById('wheel-badges-layer');
+
+      // 1. Central Harmony Hub: Equal-Angle Pie Slices bound to every active swatch
+      const sliceCount = swatches.length;
+      const sliceAngle = 360 / sliceCount;
+      const startOffset = -sliceAngle / 2;
+
+      if (sliceCount === 1) {
+        hubSlices.innerHTML = `<circle cx="${CX}" cy="${CY}" r="${R_HUB}" fill="${swatches[0].hex}" />`;
+      } else {
+        let slicesHTML = '';
+        swatches.forEach((sw, i) => {
+          const a1 = startOffset + i * sliceAngle;
+          const a2 = a1 + sliceAngle;
+          const pathD = describePieSlice(CX, CY, R_HUB, a1, a2);
+          slicesHTML += `<path d="${pathD}" fill="${sw.hex}" stroke="rgba(15, 19, 27, 0.35)" stroke-width="0.8" />`;
+        });
+        hubSlices.innerHTML = slicesHTML;
+      }
+
+      // 2. Active Points Coordinates on Wheel Ring
+      const points = swatches.map((sw, idx) => {
+        const ringPos = polarToCartesian(CX, CY, R_MID, sw.h);
+        const hubEdgePos = polarToCartesian(CX, CY, R_HUB, sw.h);
+        return {
+          ...sw,
+          idx,
+          ringPos,
+          hubEdgePos
+        };
+      });
+
+      // 3. Connectors: Radial Spokes & Harmony Chords
+      let connHTML = '';
+      points.forEach(pt => {
+        const isBase = pt.isBase;
+        const strokeColor = isBase ? 'rgba(255, 255, 255, 0.52)' : 'rgba(255, 255, 255, 0.24)';
+        const strokeWidth = isBase ? '1.6' : '1.15';
+        connHTML += `<line x1="${pt.hubEdgePos.x.toFixed(2)}" y1="${pt.hubEdgePos.y.toFixed(2)}" x2="${pt.ringPos.x.toFixed(2)}" y2="${pt.ringPos.y.toFixed(2)}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`;
+      });
+
+      if (points.length >= 2) {
+        if (state.mode === 'Double Split-Comp' && points.length === 4) {
+          connHTML += `<line x1="${points[0].ringPos.x.toFixed(2)}" y1="${points[0].ringPos.y.toFixed(2)}" x2="${points[2].ringPos.x.toFixed(2)}" y2="${points[2].ringPos.y.toFixed(2)}" stroke="rgba(255, 255, 255, 0.45)" stroke-width="1.35" stroke-dasharray="3.5 3.5" />`;
+          connHTML += `<line x1="${points[1].ringPos.x.toFixed(2)}" y1="${points[1].ringPos.y.toFixed(2)}" x2="${points[3].ringPos.x.toFixed(2)}" y2="${points[3].ringPos.y.toFixed(2)}" stroke="rgba(255, 255, 255, 0.45)" stroke-width="1.35" stroke-dasharray="3.5 3.5" />`;
+        } else if (state.mode !== 'Monochromatic' && state.mode !== 'Selective Accent') {
+          const polyPts = points.map(p => `${p.ringPos.x.toFixed(2)},${p.ringPos.y.toFixed(2)}`).join(' ');
+          connHTML += `<polygon points="${polyPts}" fill="rgba(255,255,255,0.03)" stroke="rgba(255, 255, 255, 0.45)" stroke-width="1.35" stroke-dasharray="3.5 3.5" stroke-linejoin="round" />`;
+        }
+      }
+      connectorsLayer.innerHTML = connHTML;
+
+      // 4. Decluttered Staggered Degree Badges (Collision-Free Radial Offset for 15°, 30°, 45° intervals)
+      const sortedByAngle = [...points].sort((a, b) => a.h - b.h);
+      const badgeRadii = new Map();
+
+      const angularDist = (a, b) => {
+        const d = Math.abs(a - b) % 360;
+        return d > 180 ? 360 - d : d;
+      };
+
+      const isSingleHueMode = state.mode === 'Monochromatic' || state.mode === 'Selective Accent';
+
+      if (isSingleHueMode) {
+        points.forEach((p, idx) => {
+          badgeRadii.set(p.idx, 76 + idx * 14);
+        });
+      } else {
+        sortedByAngle.forEach((p, i) => {
+          const prev = sortedByAngle[(i - 1 + sortedByAngle.length) % sortedByAngle.length];
+          const next = sortedByAngle[(i + 1) % sortedByAngle.length];
+          const closeToNeighbor =
+            sortedByAngle.length > 1 &&
+            (angularDist(p.h, prev.h) <= 48 || angularDist(p.h, next.h) <= 48);
+
+          if (p.isBase) {
+            badgeRadii.set(p.idx, 94);
+          } else if (closeToNeighbor) {
+            badgeRadii.set(p.idx, i % 2 === 0 ? 74 : 84);
+          } else {
+            badgeRadii.set(p.idx, 88);
+          }
+        });
+      }
+
+      let badgesHTML = '';
+      points.forEach(pt => {
+        if (isSingleHueMode && !pt.isBase) return;
+        const rBadge = badgeRadii.get(pt.idx) || 88;
+        const bPos = polarToCartesian(CX, CY, rBadge, pt.h);
+        const label = `${normHue(pt.h)}°`;
+        const boxW = label.length >= 4 ? 38 : 32;
+        const boxH = 20;
+        const isHighlighted = state.highlightedSwatchIdx === pt.idx;
+
+        const strokeCol = isHighlighted
+          ? '#39FF88'
+          : pt.isBase
+            ? 'rgba(255, 255, 255, 0.34)'
+            : 'rgba(255, 255, 255, 0.14)';
+
+        badgesHTML += `
+          <g transform="translate(${bPos.x.toFixed(2)}, ${bPos.y.toFixed(2)})" filter="url(#badge-shadow)">
+            <rect x="${-boxW / 2}" y="${-boxH / 2}" width="${boxW}" height="${boxH}" rx="5"
+              fill="#1E232D" stroke="${strokeCol}" stroke-width="${pt.isBase || isHighlighted ? '1.3' : '1'}" />
+            <text x="0" y="3.5" text-anchor="middle"
+              fill="${pt.isBase ? '#FFFFFF' : '#E2E8F0'}"
+              font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="600">
+              ${label}
+            </text>
+          </g>
+        `;
+      });
+      badgesLayer.innerHTML = badgesHTML;
+
+      // 5. Crisp Ring Markers (Bullseye for Base, Open Ring for Harmonies)
+      let markersHTML = '';
+      points.forEach((pt, i) => {
+        const isHighlighted = state.highlightedSwatchIdx === pt.idx;
+        const radialShift = isSingleHueMode ? (i - 1) * 7 : 0;
+        const mPos = polarToCartesian(CX, CY, R_MID + radialShift, pt.h);
+
+        if (pt.isBase) {
+          markersHTML += `
+            <g transform="translate(${mPos.x.toFixed(2)}, ${mPos.y.toFixed(2)})" filter="url(#marker-glow)">
+              <circle r="${isHighlighted ? 11.5 : 9.5}" fill="rgba(0,0,0,0.22)" stroke="#FFFFFF" stroke-width="2" />
+              <circle r="3" fill="#FFFFFF" />
+            </g>
+          `;
+        } else {
+          markersHTML += `
+            <g transform="translate(${mPos.x.toFixed(2)}, ${mPos.y.toFixed(2)})" filter="url(#marker-glow)">
+              <circle r="${isHighlighted ? 9.5 : 7.5}" fill="rgba(0,0,0,0.18)" stroke="${isHighlighted ? '#39FF88' : '#FFFFFF'}" stroke-width="1.8" />
+            </g>
+          `;
+        }
+      });
+      markersLayer.innerHTML = markersHTML;
+    }
+
+    // =========================================================================
+    // 5. UI RENDERERS (TELEMETRY, SWATCHES, 13 MODES + (i) POPOVER, ZAUN)
+    // =========================================================================
+    function renderTelemetry(swatches) {
+      const temp = getTemperatureInfo(state.hue);
+      const tax = getTaxonomyInfo(state.hue);
+
+      document.getElementById('telemetry-temp').textContent = temp.label;
+      document.getElementById('telemetry-taxonomy').textContent = tax;
+      document.getElementById('telemetry-harmony').textContent = `${state.mode} (${swatches.length})`;
+    }
+
+    function renderSwatches(swatches) {
+      const grid = document.getElementById('swatches-grid');
+
+      if (swatches.length === 2) {
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+      } else if (swatches.length === 4) {
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5';
+      } else if (swatches.length >= 5) {
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2';
+      } else {
+        grid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2.5';
+      }
+
+      grid.innerHTML = '';
+
+      swatches.forEach((sw, idx) => {
+        const formattedValue = formatColorString(sw, state.format);
+        const contrast = getContrastAgainstDark(sw.hex);
+        const isHighlighted = state.highlightedSwatchIdx === idx;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `swatch-card rounded-xl p-2.5 text-left flex items-center gap-3 w-full cursor-pointer group ${isHighlighted ? 'highlighted' : ''}`;
+        card.setAttribute('aria-label', `Copy ${sw.role} ${formattedValue}`);
+
+        card.innerHTML = `
+          <div class="w-10 h-10 rounded-lg shrink-0 border border-white/15 shadow-inner transition-transform duration-150 group-hover:scale-105"
+               style="background-color: ${sw.hex};"></div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-mono text-xs sm:text-[13px] font-semibold text-zinc-100 truncate tabular-nums">${formattedValue}</span>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.05] text-zinc-400 border border-white/[0.06] shrink-0">${contrast}:1</span>
+            </div>
+            <div class="flex items-center justify-between gap-1.5 mt-0.5">
+              <span class="text-[11px] text-zinc-400 truncate">${sw.role}</span>
+              <span class="text-[10.5px] font-mono text-zinc-500 tabular-nums shrink-0">${normHue(sw.h)}°</span>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          copyToClipboard(formattedValue);
+        });
+
+        card.addEventListener('mouseenter', () => {
+          state.highlightedSwatchIdx = idx;
+          renderHarmonyOverlay(swatches);
+        });
+
+        card.addEventListener('mouseleave', () => {
+          state.highlightedSwatchIdx = null;
+          renderHarmonyOverlay(swatches);
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function buildInfoPopoverHTML(modeObj, showCloseBtn = false) {
+      const accentBorder = modeObj.isZaun ? 'border-emerald-400/25' : 'border-sky-400/25';
+      const accentTitle = modeObj.isZaun ? 'text-[#39FF88]' : 'text-sky-300';
+      const analogyBg = modeObj.isZaun
+        ? 'bg-emerald-500/[0.08] border-emerald-400/20 text-emerald-100'
+        : 'bg-sky-500/[0.08] border-sky-400/20 text-sky-100';
+
+      return `
+        <div class="space-y-2">
+          <div class="flex items-start justify-between gap-2 pb-1.5 border-b ${accentBorder}">
+            <div>
+              <div class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/10 text-[9.5px] font-mono ${accentTitle}">i</span>
+                <span>${modeObj.id}</span>
+              </div>
+              <div class="text-[10.5px] font-mono text-zinc-400 mt-0.5">${modeObj.formula}</div>
+            </div>
+            ${showCloseBtn ? `
+              <button type="button" id="close-mobile-info-btn" aria-label="Close info"
+                class="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.14] text-zinc-300 text-[11px] font-mono">
+                ×
+              </button>
+            ` : ''}
+          </div>
+          <p class="text-[11.5px] text-zinc-300 leading-relaxed">
+            ${modeObj.tech}
+          </p>
+          <div class="p-2 rounded-lg border ${analogyBg} text-[11px] leading-relaxed">
+            <span class="font-mono font-semibold uppercase tracking-wider text-[9.5px] opacity-80 block mb-0.5">Analogy</span>
+            ${modeObj.analogy}
+          </div>
+        </div>
+      `;
+    }
+
+    function positionDesktopPopover(anchorEl) {
+      const popover = document.getElementById('desktop-info-popover');
+      if (!anchorEl || popover.classList.contains('hidden')) return;
+
+      const rect = anchorEl.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      const margin = 12;
+
+      let left = rect.left + rect.width / 2 - popRect.width / 2;
+      left = Math.max(margin, Math.min(window.innerWidth - popRect.width - margin, left));
+
+      let top = rect.top - popRect.height - 10;
+      if (top < margin) {
+        top = rect.bottom + 10;
+      }
+      top = Math.min(window.innerHeight - popRect.height - margin, Math.max(margin, top));
+
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+    }
+
+    function openModeInfo(modeId, anchorEl, pin = false) {
+      const modeObj = HARMONY_MODES.find(m => m.id === modeId);
+      if (!modeObj) return;
+
+      clearTimeout(hoverCloseTimer);
+      state.activeInfoModeId = modeId;
+      if (pin) state.pinnedInfoModeId = modeId;
+
+      document.querySelectorAll('.info-badge-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.infoMode === modeId);
+      });
+
+      const isMobile = window.innerWidth < 640;
+      const mobileSlot = document.getElementById('mobile-info-slot');
+      const desktopPop = document.getElementById('desktop-info-popover');
+
+      if (isMobile) {
+        desktopPop.classList.add('hidden');
+        mobileSlot.innerHTML = `
+          <div class="rounded-xl bg-[#161C28] border border-white/15 p-3 shadow-lg animate-pop">
+            ${buildInfoPopoverHTML(modeObj, true)}
+          </div>
+        `;
+        const closeBtn = document.getElementById('close-mobile-info-btn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            closeModeInfo(true);
+          });
+        }
+      } else {
+        mobileSlot.innerHTML = '';
+        desktopPop.innerHTML = buildInfoPopoverHTML(modeObj, pin);
+        desktopPop.classList.remove('hidden');
+        positionDesktopPopover(anchorEl);
+
+        const closeBtn = document.getElementById('close-mobile-info-btn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            closeModeInfo(true);
+          });
+        }
+      }
+    }
+
+    function closeModeInfo(force = false) {
+      if (!force && state.pinnedInfoModeId) return;
+      state.activeInfoModeId = null;
+      state.pinnedInfoModeId = null;
+
+      document.getElementById('desktop-info-popover').classList.add('hidden');
+      document.getElementById('mobile-info-slot').innerHTML = '';
+      document.querySelectorAll('.info-badge-btn').forEach(btn => btn.classList.remove('active'));
+    }
+
+    function renderHarmonyTabs() {
+      const container = document.getElementById('harmony-tabs');
+      container.innerHTML = '';
+
+      HARMONY_MODES.forEach(modeObj => {
+        const isActive = state.mode === modeObj.id;
+        const isZaun = Boolean(modeObj.isZaun);
+
+        const pill = document.createElement('div');
+        pill.role = 'button';
+        pill.tabIndex = 0;
+        pill.dataset.mode = modeObj.id;
+
+        if (isZaun) {
+          pill.className = isActive
+            ? 'harmony-pill flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-[#182924] text-[#39FF88] border border-emerald-400/40 shadow-sm cursor-pointer transition-all'
+            : 'harmony-pill flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-emerald-400/85 hover:text-[#39FF88] hover:bg-emerald-500/10 border border-transparent cursor-pointer transition-all';
+        } else {
+          pill.className = isActive
+            ? 'harmony-pill flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-[#1E2534] text-white border border-white/15 shadow-sm cursor-pointer transition-all'
+            : 'harmony-pill flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] border border-transparent cursor-pointer transition-all';
+        }
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'truncate pointer-events-none';
+        labelSpan.textContent = modeObj.label;
+
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.dataset.infoMode = modeObj.id;
+        infoBtn.className = `info-badge-btn ${isZaun ? 'zaun-badge' : ''} ${state.activeInfoModeId === modeObj.id ? 'active' : ''}`;
+        infoBtn.setAttribute('aria-label', `About ${modeObj.id} harmony`);
+        infoBtn.textContent = 'i';
+
+        // Desktop hover interaction
+        infoBtn.addEventListener('mouseenter', () => {
+          if (window.innerWidth >= 640 && !state.pinnedInfoModeId) {
+            openModeInfo(modeObj.id, infoBtn, false);
+          }
+        });
+
+        infoBtn.addEventListener('mouseleave', () => {
+          if (window.innerWidth >= 640 && !state.pinnedInfoModeId) {
+            hoverCloseTimer = setTimeout(() => {
+              closeModeInfo(false);
+            }, 160);
+          }
+        });
+
+        // Mobile tap & desktop click-to-pin interaction
+        infoBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          if (state.activeInfoModeId === modeObj.id && (state.pinnedInfoModeId === modeObj.id || window.innerWidth < 640)) {
+            closeModeInfo(true);
+          } else {
+            openModeInfo(modeObj.id, infoBtn, true);
+          }
+        });
+
+        // Select Harmony Mode on pill click
+        pill.addEventListener('click', () => {
+          state.mode = modeObj.id;
+          if (modeObj.id === 'Zaun Blueprint') {
+            activateZaunPreset(state.zaunVibe, false);
+          } else {
+            renderAll();
+          }
+        });
+
+        pill.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            pill.click();
+          }
+        });
+
+        pill.appendChild(labelSpan);
+        pill.appendChild(infoBtn);
+        container.appendChild(pill);
+      });
+
+      const currentModeObj = HARMONY_MODES.find(m => m.id === state.mode);
+      document.getElementById('harmony-formula-hint').textContent = currentModeObj ? currentModeObj.formula : '';
+    }
+
+    function updateSlidersUI() {
+      const h = normHue(state.hue);
+      const s = Math.round(state.sat);
+      const l = Math.round(state.light);
+
+      const hueSlider = document.getElementById('slider-hue');
+      const satSlider = document.getElementById('slider-sat');
+      const lightSlider = document.getElementById('slider-light');
+
+      hueSlider.value = h;
+      satSlider.value = s;
+      lightSlider.value = l;
+
+      document.getElementById('readout-hue').textContent = `${h}°`;
+      document.getElementById('readout-sat').textContent = `${s}%`;
+      document.getElementById('readout-light').textContent = `${l}%`;
+
+      const satStart = hslToHex(h, 0, l);
+      const satEnd = hslToHex(h, 100, l);
+      satSlider.style.background = `linear-gradient(to right, ${satStart}, ${satEnd})`;
+
+      const lightMid = hslToHex(h, s, 50);
+      lightSlider.style.background = `linear-gradient(to right, #0A0D12 0%, ${lightMid} 50%, #F8FAFC 100%)`;
+    }
+
+    function updateZaunDrawerUI() {
+      const isZaunActive = state.mode === 'Zaun Blueprint';
+      const stdBtn = document.getElementById('preset-standard-btn');
+      const zaunBtn = document.getElementById('preset-zaun-btn');
+
+      if (isZaunActive) {
+        zaunBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-150 bg-[#182924] text-[#39FF88] border border-emerald-400/35 shadow-sm flex items-center gap-1.5';
+        stdBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-150 text-zinc-400 hover:text-zinc-200';
+      } else {
+        stdBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-150 bg-[#1E2534] text-white shadow-sm';
+        zaunBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-150 text-zinc-400 hover:text-emerald-300 flex items-center gap-1.5';
+      }
+
+      document.querySelectorAll('.zaun-vibe-btn').forEach(btn => {
+        const active = btn.dataset.zaunVibe === state.zaunVibe;
+        btn.className = active
+          ? 'zaun-vibe-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-[#1F2927] text-[#39FF88] border border-emerald-500/30 transition-all'
+          : 'zaun-vibe-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-zinc-200 border border-transparent transition-all';
+      });
+
+      const vibe = ZAUN_SUBTEMPLATES[state.zaunVibe];
+      const sw = vibe.swatches;
+      const r60 = document.getElementById('ratio-60');
+      const r30 = document.getElementById('ratio-30');
+      const r10a = document.getElementById('ratio-10a');
+      const r10b = document.getElementById('ratio-10b');
+
+      r60.style.backgroundColor = sw[3].hex;
+      r60.style.color = '#E2E8F0';
+      r60.querySelector('span').textContent = `60% ${sw[3].role.split('(')[1]?.replace(')', '') || 'Neutral'}`;
+
+      r30.style.backgroundColor = sw[2].hex;
+      r30.style.color = '#FFFBEB';
+      r30.querySelector('span').textContent = `30% ${sw[2].role.split('(')[1]?.replace(')', '') || 'Accent 2'}`;
+
+      const activeBaseHex = hslToHex(state.hue, state.sat, state.light);
+      r10a.style.backgroundColor = activeBaseHex;
+      r10b.style.backgroundColor = sw[1].hex;
+
+      document.getElementById('zaun-ratio-caption').textContent = vibe.caption;
+    }
+
+    function renderLiveUiSpecimen(swatches) {
+      if (!swatches || swatches.length === 0) return;
+
+      const base = swatches.find(s => s.isBase) || swatches[0];
+      const accent = swatches[1] || base;
+      const secondary = swatches[2] || accent;
+      const neutral = swatches[3] || swatches[swatches.length - 1];
+
+      const isZaun = state.mode === 'Zaun Blueprint';
+      const bgSurface = isZaun ? neutral.hex : '#131822';
+      const cardSurface = isZaun ? 'rgba(15, 19, 27, 0.78)' : 'rgba(255, 255, 255, 0.03)';
+
+      const canvas = document.getElementById('specimen-canvas');
+      const cardA = document.getElementById('specimen-card-a');
+      const cardB = document.getElementById('specimen-card-b');
+      const badge = document.getElementById('specimen-badge');
+      const metric = document.getElementById('specimen-metric');
+      const primaryBtn = document.getElementById('specimen-primary-btn');
+      const secondaryBtn = document.getElementById('specimen-secondary-btn');
+      const tokenList = document.getElementById('specimen-token-list');
+
+      canvas.style.backgroundColor = bgSurface;
+      canvas.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+
+      cardA.style.backgroundColor = cardSurface;
+      cardA.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+      cardB.style.backgroundColor = cardSurface;
+      cardB.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+
+      badge.style.backgroundColor = `${base.hex}26`;
+      badge.style.color = base.hex;
+      badge.style.border = `1px solid ${base.hex}55`;
+
+      metric.style.color = accent.hex;
+
+      const { r, g, b } = hexToRgb(base.hex);
+      const baseLum = relativeLuminance(r, g, b);
+      primaryBtn.style.backgroundColor = base.hex;
+      primaryBtn.style.color = baseLum > 0.42 ? '#090D12' : '#F8FAFC';
+
+      secondaryBtn.style.borderColor = secondary.hex;
+      secondaryBtn.style.color = secondary.hex;
+
+      tokenList.innerHTML = swatches.map(sw => `
+        <div class="flex items-center justify-between gap-2 py-1 px-2 rounded bg-black/25">
+          <span class="flex items-center gap-2 truncate text-zinc-300">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${sw.hex};"></span>
+            <span class="truncate">${sw.role}</span>
+          </span>
+          <span class="text-zinc-400 shrink-0">${sw.hex}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      const swatches = computeHarmonySwatches();
+      renderWheelBase();
+      renderHarmonyOverlay(swatches);
+      renderTelemetry(swatches);
+      renderSwatches(swatches);
+      renderHarmonyTabs();
+      updateSlidersUI();
+      updateZaunDrawerUI();
+      if (state.liveUiOpen) {
+        renderLiveUiSpecimen(swatches);
+      }
+    }
+
+    // =========================================================================
+    // 6. INTERACTIONS, WHEEL DRAGGING, CLIPBOARD, STANDALONE EXPORT & EVENTS
+    // =========================================================================
+    function updateHueFromPointer(clientX, clientY) {
+      const svg = document.getElementById('wheel-svg');
+      const rect = svg.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      const dx = clientX - centerX;
+      const dy = clientY - centerY;
+      let angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+      state.hue = normHue(angle);
+      renderAll();
+    }
+
+    function copyToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+      }
+      document.body.removeChild(ta);
+      showToast(`Copied ${text}`);
+    }
+
+    function downloadStandaloneHtml() {
+      const htmlContent = pristineHtmlSnapshot || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ChromaLab-Color-Theory-Explorer.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Saved ChromaLab-Color-Theory-Explorer.html');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast-notification');
+      const toastText = document.getElementById('toast-text');
+      const toastDot = document.getElementById('toast-dot');
+
+      toastText.textContent = message;
+      toastDot.style.backgroundColor = hslToHex(state.hue, state.sat, state.light);
+
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 1900);
+    }
+
+    function toggleZaunDrawer(forceOpen) {
+      state.zaunDrawerOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.zaunDrawerOpen;
+      const content = document.getElementById('zaun-drawer-content');
+      const chevron = document.getElementById('zaun-chevron');
+      if (state.zaunDrawerOpen) {
+        content.classList.remove('hidden');
+        chevron.style.transform = 'rotate(180deg)';
+      } else {
+        content.classList.add('hidden');
+        chevron.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function activateZaunPreset(vibeKey = 'chembaron', openDrawer = true) {
+      const vibe = ZAUN_SUBTEMPLATES[vibeKey] || ZAUN_SUBTEMPLATES.chembaron;
+      state.mode = 'Zaun Blueprint';
+      state.zaunVibe = vibe.id;
+      state.hue = vibe.baseHue;
+      state.sat = vibe.baseSat;
+      state.light = vibe.baseLight;
+      if (openDrawer) {
+        toggleZaunDrawer(true);
+      }
+      renderAll();
+    }
+
+    function initEvents() {
+      const svg = document.getElementById('wheel-svg');
+
+      // Mouse drag on SVG wheel
+      svg.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        state.isDragging = true;
+        updateHueFromPointer(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!state.isDragging) return;
+        updateHueFromPointer(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mouseup', () => {
+        state.isDragging = false;
+      });
+
+      // Touch drag on SVG wheel
+      svg.addEventListener('touchstart', e => {
+        if (e.touches.length > 0) {
+          state.isDragging = true;
+          updateHueFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', e => {
+        if (!state.isDragging || e.touches.length === 0) return;
+        updateHueFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        state.isDragging = false;
+      });
+
+      // Keep desktop info popover open while pointer hovers over it
+      const desktopPop = document.getElementById('desktop-info-popover');
+      desktopPop.addEventListener('mouseenter', () => {
+        clearTimeout(hoverCloseTimer);
+      });
+      desktopPop.addEventListener('mouseleave', () => {
+        if (!state.pinnedInfoModeId) {
+          hoverCloseTimer = setTimeout(() => closeModeInfo(false), 140);
+        }
+      });
+
+      // Dismiss pinned info popover when clicking outside
+      document.addEventListener('click', e => {
+        if (!state.activeInfoModeId) return;
+        const clickedBadge = e.target.closest('.info-badge-btn');
+        const clickedDesktopPop = e.target.closest('#desktop-info-popover');
+        const clickedMobileSlot = e.target.closest('#mobile-info-slot');
+        if (!clickedBadge && !clickedDesktopPop && !clickedMobileSlot) {
+          closeModeInfo(true);
+        }
+      });
+
+      // Reposition desktop popover on resize
+      window.addEventListener('resize', () => {
+        if (state.activeInfoModeId && window.innerWidth >= 640) {
+          const anchor = document.querySelector(`.info-badge-btn[data-info-mode="${state.activeInfoModeId}"]`);
+          positionDesktopPopover(anchor);
+        }
+      });
+
+      // Sliders
+      document.getElementById('slider-hue').addEventListener('input', e => {
+        state.hue = normHue(parseInt(e.target.value, 10));
+        renderAll();
+      });
+
+      document.getElementById('slider-sat').addEventListener('input', e => {
+        state.sat = parseInt(e.target.value, 10);
+        renderAll();
+      });
+
+      document.getElementById('slider-light').addEventListener('input', e => {
+        state.light = parseInt(e.target.value, 10);
+        renderAll();
+      });
+
+      // Format buttons (HEX / HSL / OKLCH)
+      document.querySelectorAll('.format-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.format = btn.dataset.format;
+          document.querySelectorAll('.format-btn').forEach(b => {
+            const active = b.dataset.format === state.format;
+            b.className = active
+              ? 'format-btn px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium bg-[#1E2534] text-zinc-100 transition-colors'
+              : 'format-btn px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium text-zinc-400 hover:text-zinc-200 transition-colors';
+          });
+          renderAll();
+        });
+      });
+
+      // Ring style toggle (36-Step vs Smooth)
+      document.getElementById('toggle-ring-style-btn').addEventListener('click', () => {
+        state.segmentedRing = !state.segmentedRing;
+        document.getElementById('ring-style-label').textContent = state.segmentedRing ? '36-Step' : 'Smooth';
+        document.getElementById('ring-style-dot').className = state.segmentedRing
+          ? 'w-1.5 h-1.5 rounded-full bg-zinc-400'
+          : 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        renderAll();
+      });
+
+      // Warm / Cool quick jump pills
+      document.getElementById('jump-warm-btn').addEventListener('click', () => {
+        state.hue = 30;
+        renderAll();
+        showToast('Jumped to Warm (30°)');
+      });
+
+      document.getElementById('jump-cool-btn').addEventListener('click', () => {
+        state.hue = 180;
+        renderAll();
+        showToast('Jumped to Cool (180°)');
+      });
+
+      // Top Header Presets & Export
+      document.getElementById('preset-standard-btn').addEventListener('click', () => {
+        if (state.mode === 'Zaun Blueprint') {
+          state.mode = 'Analogous';
+        }
+        renderAll();
+      });
+
+      document.getElementById('preset-zaun-btn').addEventListener('click', () => {
+        activateZaunPreset(state.zaunVibe, true);
+        showToast('Loaded Zaun (Arcane) Blueprint');
+      });
+
+      document.getElementById('export-html-btn').addEventListener('click', () => {
+        downloadStandaloneHtml();
+      });
+
+      // Zaun Drawer Toggle
+      document.getElementById('toggle-zaun-drawer-btn').addEventListener('click', () => {
+        toggleZaunDrawer();
+      });
+
+      // Zaun Vibe Sub-templates
+      document.querySelectorAll('.zaun-vibe-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activateZaunPreset(btn.dataset.zaunVibe, true);
+        });
+      });
+
+      // Zaun 60-30-10 Ratio Bar Spotlight
+      document.querySelectorAll('#zaun-ratio-bar button').forEach(seg => {
+        seg.addEventListener('click', () => {
+          if (state.mode !== 'Zaun Blueprint') {
+            activateZaunPreset(state.zaunVibe, true);
+          }
+          const targetIdx = parseInt(seg.dataset.ratioTarget, 10);
+          state.highlightedSwatchIdx = targetIdx;
+          const swatches = computeHarmonySwatches();
+          renderHarmonyOverlay(swatches);
+          renderSwatches(swatches);
+        });
+      });
+
+      // Zaun Hue Zone One-Click Snap Buttons
+      document.querySelectorAll('.snap-zone-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.hue = normHue(parseInt(btn.dataset.snapHue, 10));
+          state.sat = parseInt(btn.dataset.snapSat, 10);
+          state.light = parseInt(btn.dataset.snapLight, 10);
+          renderAll();
+          showToast(`Snapped Wheel to ${state.hue}°`);
+        });
+      });
+
+      // Live UI Specimen Toggle
+      const specimenSection = document.getElementById('live-ui-specimen');
+      document.getElementById('toggle-live-ui-btn').addEventListener('click', () => {
+        state.liveUiOpen = !state.liveUiOpen;
+        specimenSection.classList.toggle('hidden', !state.liveUiOpen);
+        if (state.liveUiOpen) {
+          renderLiveUiSpecimen(computeHarmonySwatches());
+        }
+      });
+
+      document.getElementById('close-live-ui-btn').addEventListener('click', () => {
+        state.liveUiOpen = false;
+        specimenSection.classList.add('hidden');
+      });
+
+      // Keyboard Shortcuts (ArrowLeft/ArrowRight to scrub hue, Escape to close popover)
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && state.activeInfoModeId) {
+          closeModeInfo(true);
+          return;
+        }
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        const step = e.shiftKey ? 5 : 1;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          state.hue = normHue(state.hue - step);
+          renderAll();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          state.hue = normHue(state.hue + step);
+          renderAll();
+        }
+      });
+    }
+
+    // Boot application & capture clean standalone snapshot before dynamic DOM hydration
+    window.addEventListener('DOMContentLoaded', () => {
+      pristineHtmlSnapshot = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      initEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
